@@ -1,6 +1,7 @@
 /* ======================================================================
    PROSA — tipografia do corpo do artigo
-   Carregado só na página do post (nem nos arquivos do blog).
+   Carregado só na página do post (nem nos arquivos do blog) e nas páginas
+   legais, que usam a mesma tipografia.
    ====================================================================== */
 
 /* Roboto 700 para o negrito: o site carrega só 300/400, então <strong>

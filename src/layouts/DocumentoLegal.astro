@@ -1,0 +1,122 @@
+---
+// Molde das páginas legais (Política de Privacidade e Termos de Uso).
+//
+// O texto entra pelo slot e passa pelo mesmo prepararHtml() do post do blog: os
+// ids dos H2 e o índice saem do próprio texto, sem lista para manter à mão, e
+// as tabelas ganham rolagem própria no celular.
+import Layout from './Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { dataLonga, prepararHtml } from '../lib/blog/formato';
+import '../styles/prosa.css';
+
+interface Props {
+  title: string;
+  description: string;
+  rotulo: string;
+  titulo: string;
+  destaque: string;
+  sub: string;
+  /** ISO com fuso, para a data não cair no dia anterior em São Paulo. */
+  atualizadoEm: string;
+}
+const { title, description, rotulo, titulo, destaque, sub, atualizadoEm } = Astro.props;
+const { html, indice } = prepararHtml(await Astro.slots.render('default'));
+---
+<Layout title={title} description={description} preloadImage={null} splash={false} businessSchema={false}>
+  <Header />
+  <main data-service={`${titulo} ${destaque}`}>
+    <section class="doc__topo">
+      <div class="container">
+        <p class="eyebrow">{rotulo}</p>
+        <h1 class="display doc__h1">{titulo} <em>{destaque}</em></h1>
+        <p class="lead doc__sub">{sub}</p>
+        <p class="doc__data">Última atualização: <time datetime={atualizadoEm}>{dataLonga(atualizadoEm)}</time></p>
+      </div>
+    </section>
+
+    <section class="section doc__corpo">
+      <div class="container doc__grade">
+        <!-- Duas versões do índice: no celular ele fica recolhido antes do texto,
+             para o documento não começar uma tela abaixo da dobra. -->
+        <details class="doc__sumario">
+          <summary>Neste documento</summary>
+          <ol class="doc__lista">{indice.map((i) => <li><a href={`#${i.id}`}>{i.texto}</a></li>)}</ol>
+        </details>
+
+        <div class="prosa doc__texto" set:html={html} />
+
+        <aside class="doc__indice" aria-label="Neste documento">
+          <p class="doc__indice-t">Neste documento</p>
+          <ol class="doc__lista">{indice.map((i) => <li><a href={`#${i.id}`}>{i.texto}</a></li>)}</ol>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Layout>
+
+<style>
+  .doc__topo {
+    background: var(--cinema-black); color: var(--white-text);
+    padding: calc(var(--nav-h) + clamp(44px, 7vh, 84px)) 0 clamp(40px, 6vh, 68px);
+  }
+  .doc__topo .eyebrow { color: var(--gold-light); }
+  .doc__h1 { color: var(--white-text); margin: 16px 0 18px; font-size: clamp(32px, 4.8vw, 54px); line-height: 1.08; }
+  .doc__h1 em { font-style: italic; color: var(--gold-light); }
+  .doc__sub { color: rgba(245, 240, 232, 0.82); max-width: 56ch; }
+  .doc__data {
+    margin-top: 18px; font-family: var(--sans); font-size: 12px;
+    letter-spacing: 0.04em; color: rgba(245, 240, 232, 0.62);
+  }
+
+  .doc__corpo { padding-top: clamp(44px, 7vh, 80px); }
+  .doc__grade { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: clamp(32px, 5vw, 72px); align-items: start; }
+
+  /* A numeração sai do CSS: inserir uma seção não obriga a renumerar o texto. */
+  .doc__texto { counter-reset: secao; }
+  .doc__texto > :global(h2) { counter-increment: secao; }
+  .doc__texto > :global(h2)::before { content: counter(secao) ". "; color: var(--gold-dark); }
+  .doc__texto > :global(h2:first-of-type) { margin-top: 1.6em; }
+
+  .doc__lista { list-style: none; counter-reset: item; display: flex; flex-direction: column; gap: 10px; }
+  .doc__lista li { counter-increment: item; }
+  .doc__lista a {
+    display: flex; gap: 7px; font-family: var(--body); font-size: 13.5px; line-height: 1.45;
+    color: var(--navy-soft); transition: color 220ms var(--silk);
+  }
+  .doc__lista a::before { content: counter(item) "."; flex: 0 0 1.5em; color: var(--gold-dark); }
+  @media (hover: hover) { .doc__lista a:hover { color: var(--gold-dark); } }
+
+  .doc__indice {
+    position: sticky; top: calc(var(--nav-h) + 20px);
+    max-height: calc(100vh - var(--nav-h) - 40px); overflow-y: auto;
+  }
+  .doc__indice-t {
+    font-family: var(--sans); font-weight: 600; font-size: 10px;
+    letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-dark); margin-bottom: 14px;
+  }
+
+  .doc__sumario { display: none; }
+
+  @media (max-width: 980px) {
+    .doc__grade { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .doc__indice { display: none; }
+    .doc__sumario { display: block; border-block: 1px solid rgba(24, 39, 60, 0.12); }
+    .doc__sumario summary {
+      display: flex; align-items: center; justify-content: space-between; min-height: 48px;
+      cursor: pointer; list-style: none; color: var(--navy);
+      font-family: var(--sans); font-weight: 600; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+    }
+    .doc__sumario summary::-webkit-details-marker { display: none; }
+    .doc__sumario summary::after {
+      content: ""; width: 8px; height: 8px; margin-right: 4px;
+      border-right: 1.5px solid var(--gold-dark); border-bottom: 1.5px solid var(--gold-dark);
+      transform: rotate(45deg); transition: transform 220ms var(--silk);
+    }
+    .doc__sumario[open] summary::after { transform: rotate(-135deg); }
+    .doc__sumario .doc__lista { padding: 4px 0 18px; }
+    .doc__sumario .doc__lista a { padding-block: 3px; font-size: 14.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .doc__lista a, .doc__sumario summary::after { transition: none; } }
+</style>
