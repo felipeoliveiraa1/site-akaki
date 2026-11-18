@@ -1,7 +1,7 @@
 ---
 // headline words for the word-by-word polish reveal
-const pre = ['Você', 'dorme', 'e', 'acorda', 'com', 'um'];
-const gold = ['sorriso', 'novo.'];
+const pre = ['Tratamento', 'odontológico', 'com', 'sedação,', 'em', 'uma'];
+const gold = ['única', 'sessão.'];
 let i = 0;
 ---
 <section id="hero" class="hero">
@@ -23,12 +23,12 @@ let i = 0;
   <div class="hero__inner container">
     <p class="eyebrow hero__eyebrow">Clínica pioneira em odontofobia · Jardins — SP</p>
 
-    <h1 class="display hero__title words" aria-label="Você dorme e acorda com um sorriso novo.">
+    <h1 class="display hero__title words" aria-label="Tratamento odontológico com sedação, em uma única sessão.">
       {pre.map((w) => <Fragment><span class="word" style={`--wd:${(i++) * 55}ms`}>{w}</span>{' '}</Fragment>)}
       <em>{gold.map((w) => <Fragment><span class="word ember-on" style={`--wd:${(i++) * 55}ms`}>{w}</span>{' '}</Fragment>)}</em>
     </h1>
 
-    <p class="lead hero__sub">Tratamento odontológico com sedação consciente — em menos tempo e sem medo.</p>
+    <p class="lead hero__sub">Tratamento odontológico com sedação e médico anestesista: você dorme durante os procedimentos e resolve em um dia o que levaria várias consultas.</p>
 
     <div class="hero__cta">
       <a class="btn btn--primary hero__primary" data-wpp="hero-agendar" href="https://api.whatsapp.com/send?phone=5511947024607" target="_blank" rel="noopener noreferrer">
@@ -40,7 +40,7 @@ let i = 0;
       </button>
     </div>
 
-    <p class="hero__seal">Sedação consciente · Total segurança · Day&nbsp;Clinic</p>
+    <p class="hero__seal">Sedação com anestesista · Monitoramento contínuo · Day&nbsp;Clinic</p>
   </div>
 
   <a class="hero__cue" href="#about" aria-label="Rolar para descobrir">
@@ -98,7 +98,8 @@ let i = 0;
 
   .hero__eyebrow { color: var(--gold-light); margin-bottom: 22px; }
   .hero__title { max-width: 15ch; color: var(--white-text); margin-bottom: 26px; }
-  .hero__title em { font-style: italic; color: var(--gold-light); }
+  /* nowrap: o trecho dourado é uma ideia só e não pode quebrar no meio ("única / sessão"). */
+  .hero__title em { font-style: italic; color: var(--gold-light); white-space: nowrap; }
   .hero.lit .ember-on { animation: ember 900ms ease-out 750ms 1; }
 
   .hero__sub { color: rgba(245,240,232,0.84); max-width: 44ch; margin-bottom: 34px; }
