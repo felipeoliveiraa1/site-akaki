@@ -16,7 +16,8 @@ const pageDesc = s.seoDesc || s.hero.sub;
 const faqSchema = (s.faq && s.faq.length) ? {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: s.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  // As respostas podem trazer links (<a>); o dado estruturado leva só o texto.
+  mainEntity: s.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.replace(/<[^>]+>/g, '') } })),
 } : null;
 
 const ICONS = {
@@ -60,7 +61,7 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
 
     <!-- STATS -->
     <section class="lp-stats arc-top">
-      <div class="container lp-stats__grid">
+      <div class="container lp-stats__grid" style={`--cols:${s.stats.length}`}>
         {s.stats.map((st, i) => (
           <div class={`lp-stat reveal ${i ? 'lp-stat--div' : ''}`} style={`--d:${i * 70}ms`}>
             <span class="lp-stat__n">{st.n}</span><span class="lp-stat__l">{st.l}</span>
@@ -75,6 +76,7 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
         <header class="lp-head">
           <p class="eyebrow eyebrow--center reveal">{s.difEyebrow}</p>
           <h2 class="h2 reveal" style="--d:80ms">{s.difTitle}</h2>
+          {s.difSub && <p class="lead reveal" style="--d:140ms">{s.difSub}</p>}
         </header>
         <div class="lp-dif__grid">
           {s.diferenciais.map((d, i) => (
@@ -82,7 +84,7 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
               <span class="lp-card__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <span class="lp-card__rule" aria-hidden="true"></span>
               <h3 class="lp-card__t">{d.t}</h3>
-              <p class="lp-card__d">{d.d}</p>
+              <p class="lp-card__d" set:html={d.d} />
             </article>
           ))}
         </div>
@@ -95,14 +97,15 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
         <div class="container">
           <header class="lp-head">
             <p class="eyebrow eyebrow--center reveal">Para quem é</p>
-            <h2 class="h2 reveal" style="--d:80ms">Dois perfis, uma <em>solução</em>.</h2>
+            <h2 class="h2 reveal" style="--d:80ms" set:html={s.perfisTitle || 'Dois perfis, uma <em>solução</em>.'}></h2>
           </header>
+          <!-- Escuro no 1º e no 4º: com quatro perfis a grade 2×2 fica em xadrez. -->
           <div class="lp-perfis__grid">
             {s.perfis.map((p, i) => (
-              <article class={`lp-perfil reveal ${i === 0 ? 'lp-perfil--dark' : ''}`} style={`--d:${i * 110}ms`}>
+              <article class={`lp-perfil reveal ${i % 3 === 0 ? 'lp-perfil--dark' : ''}`} style={`--d:${i * 110}ms`}>
                 <h3 class="lp-perfil__t">{p.title}</h3>
                 <p class="lp-perfil__d">{p.body}</p>
-                <ul class="lp-perfil__list">{p.items.map((it) => <li>{it}</li>)}</ul>
+                {p.items && <ul class="lp-perfil__list">{p.items.map((it) => <li>{it}</li>)}</ul>}
               </article>
             ))}
           </div>
@@ -177,7 +180,7 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
         <div class="container">
           <header class="lp-head">
             <p class="eyebrow eyebrow--center reveal">Segurança</p>
-            <h2 class="h2 reveal" style="--d:80ms">Protocolo de segurança da <em>sedação</em>.</h2>
+            <h2 class="h2 reveal" style="--d:80ms" set:html={s.protocoloTitle || 'Protocolo de segurança da <em>sedação</em>.'}></h2>
             <p class="lead reveal lp-steps__sub" style="--d:140ms">A sedação odontológica na Akaki segue um protocolo rigoroso em todas as etapas — da avaliação pré-operatória à alta do paciente.</p>
           </header>
           <div class="lp-proto__grid">
@@ -265,7 +268,7 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
             <div class="lp-step reveal" style={`--d:${i * 110}ms`}>
               <span class="lp-step__n">{String(i + 1).padStart(2, '0')}</span>
               <h3 class="lp-step__t">{st.t}</h3>
-              <p class="lp-step__d">{st.d}</p>
+              <p class="lp-step__d" set:html={st.d} />
             </div>
           ))}
         </div>
@@ -284,11 +287,32 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
             <article class="lp-type reveal" style={`--d:${i * 90}ms`}>
               <span class="lp-ic lp-ic--ring" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={ICONS[t.icon] || ICONS.ring} /></span>
               <h3 class="lp-type__t">{t.t}</h3>
-              <p class="lp-type__d">{t.d}</p>
+              <p class="lp-type__d" set:html={t.d} />
               <a class="lp-type__cta" data-wpp={`servico-${s.slug}-tipo`} href={WPP} target="_blank" rel="noopener noreferrer">Agendar consulta <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8"/><path d="M9 8h7v7"/></svg></a>
             </article>
           ))}
         </div>
+
+        <!-- Segundo bloco (opcional), separado por um subtítulo: na Estética, a Harmonização Orofacial.
+             Os cards são H4 porque ficam abaixo do subtítulo H3. -->
+        {s.types2 && (
+          <div class="lp-types__extra">
+            <header class="lp-types__extra-head">
+              <h3 class="lp-types__extra-t reveal">{s.types2.title}</h3>
+              {s.types2.sub && <p class="lead reveal lp-types__extra-sub" style="--d:80ms">{s.types2.sub}</p>}
+            </header>
+            <div class="lp-types__grid">
+              {s.types2.items.map((t, i) => (
+                <article class="lp-type reveal" style={`--d:${i * 90}ms`}>
+                  <span class="lp-ic lp-ic--ring" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={ICONS[t.icon] || ICONS.ring} /></span>
+                  <h4 class="lp-type__t">{t.t}</h4>
+                  <p class="lp-type__d" set:html={t.d} />
+                  <a class="lp-type__cta" data-wpp={`servico-${s.slug}-tipo`} href={WPP} target="_blank" rel="noopener noreferrer">Agendar consulta <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8"/><path d="M9 8h7v7"/></svg></a>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
 
@@ -301,8 +325,8 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
         </header>
         <div class="lp-cmp__grid reveal">
           <div class="lp-cmp__col lp-cmp__col--bad">
-            <div class="lp-cmp__top"><span class="lp-cmp__h">{s.compare.leftTitle}</span><span class="lp-cmp__tag">{s.compare.leftTag}</span></div>
-            <p class="lp-cmp__sub">{s.compare.leftSub}</p>
+            <div class="lp-cmp__top"><span class="lp-cmp__h">{s.compare.leftTitle}</span>{s.compare.leftTag && <span class="lp-cmp__tag">{s.compare.leftTag}</span>}</div>
+            {s.compare.leftSub ? <p class="lp-cmp__sub">{s.compare.leftSub}</p> : <div class="lp-cmp__gap" aria-hidden="true"></div>}
             <ul>{s.compare.left.map((it) => (<li><span class="lp-cmp__x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span><span><strong>{it.t}</strong>{it.d}</span></li>))}</ul>
           </div>
           <div class="lp-cmp__col lp-cmp__col--good">
@@ -325,7 +349,7 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
           {s.faq.map((f, i) => (
             <details class="lp-faq__item reveal" style={`--d:${i * 60}ms`}>
               <summary>{f.q}<span class="lp-faq__plus" aria-hidden="true"></span></summary>
-              <p>{f.a}</p>
+              <p set:html={f.a} />
             </details>
           ))}
         </div>
@@ -368,16 +392,18 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
 
   /* STATS — cream band, gold serif numbers, hairline dividers */
   .lp-stats { background: var(--cream); position: relative; z-index: 2; }
-  .lp-stats__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-block: clamp(34px, 4.6vh, 56px); }
+  .lp-stats__grid { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 16px; padding-block: clamp(34px, 4.6vh, 56px); }
   .lp-stat { text-align: center; position: relative; }
   .lp-stat--div::before { content: ""; position: absolute; left: -8px; top: 50%; transform: translateY(-50%); width: 1px; height: 46px; background: rgba(211,164,108,0.4); }
   .lp-stat__n { display: block; font-family: var(--serif); font-weight: 400; font-variation-settings: 'opsz' 144; font-size: clamp(30px, 3.6vw, 50px); color: var(--gold-dark); line-height: 1; letter-spacing: -0.01em; }
   .lp-stat__l { display: block; font-family: var(--sans); font-weight: 600; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--navy-ghost); margin-top: 10px; }
 
-  .lp-head { text-align: center; max-width: 34ch; margin: 0 auto clamp(38px, 5.4vh, 62px); }
-  .lp-head .h2 { margin-top: 14px; }
+  /* A largura vai no título e no texto, medida na fonte de cada um: com os títulos em forma de
+     pergunta (mais longos), os 34ch antigos empilhavam o H2 em 4 linhas e o texto em 10. */
+  .lp-head { text-align: center; max-width: 46rem; margin: 0 auto clamp(38px, 5.4vh, 62px); }
+  .lp-head .h2 { margin-top: 14px; max-width: 20ch; margin-inline: auto; }
   .lp-head .h2 em { font-style: italic; color: var(--gold-dark); }
-  .lp-head .lead { margin-top: 16px; }
+  .lp-head .lead { margin-top: 16px; max-width: 54ch; margin-inline: auto; }
 
   /* premium translucent cards */
   .lp-dif { background: var(--cream); }
@@ -517,6 +543,29 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
   .lp-cmp__tag { font-family: var(--sans); font-weight: 600; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: rgba(24,39,60,0.08); color: var(--navy-ghost); }
   .lp-cmp__tag--gold { background: var(--brass); color: var(--cinema-black); }
   .lp-cmp__sub { font-size: 12.5px; margin: 6px 0 22px; opacity: 0.7; }
+  .lp-cmp__gap { height: 22px; }
+
+  /* Links dentro dos textos de cards, passos e FAQ (vêm do conteúdo de cada página). */
+  /* :global porque o <a> chega via set:html e não recebe o atributo de escopo do Astro. */
+  .lp-card__d :global(a), .lp-type__d :global(a), .lp-step__d :global(a), .lp-faq__item p :global(a) {
+    color: inherit; font-weight: 500; text-decoration: underline; text-decoration-color: var(--gold);
+    text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color 200ms var(--silk);
+  }
+  .lp-card__d :global(a:hover), .lp-type__d :global(a:hover), .lp-step__d :global(a:hover), .lp-faq__item p :global(a:hover) { text-decoration-color: currentColor; }
+
+  /* Segundo bloco de tipos (Estética: Harmonização Orofacial). */
+  .lp-types__extra { margin-top: clamp(64px, 9vh, 110px); }
+  .lp-types__extra-head { text-align: center; max-width: 60ch; margin: 0 auto clamp(30px, 4.4vh, 48px); }
+  .lp-types__extra-t {
+    font-family: var(--serif); font-weight: 360; font-variation-settings: 'opsz' 144;
+    font-size: clamp(24px, 3vw, 34px); line-height: 1.12; letter-spacing: -0.015em; color: var(--navy);
+  }
+  .lp-types__extra-sub { margin-top: 12px; }
+  /* Linha incompleta centralizada (5 cards = 3 + 2), em vez de um card sozinho à esquerda. */
+  .lp-types__extra .lp-types__grid { display: flex; flex-wrap: wrap; justify-content: center; }
+  .lp-types__extra .lp-type { flex: 0 1 calc((100% - 2 * clamp(16px, 2vw, 24px)) / 3); }
+  @media (max-width: 980px) { .lp-types__extra .lp-type { flex-basis: calc((100% - clamp(16px, 2vw, 24px)) / 2); } }
+  @media (max-width: 620px) { .lp-types__extra .lp-type { flex-basis: 100%; } }
   .lp-cmp__col ul { list-style: none; display: grid; gap: 17px; }
   .lp-cmp__col li { display: flex; gap: 12px; }
   .lp-cmp__col li strong { display: block; font-family: var(--sans); font-weight: 600; font-size: 13.5px; margin-bottom: 3px; }
@@ -568,6 +617,8 @@ const arrow = '<path d="M5 12h13"/><path d="M13 6l6 6-6 6"/>';
   @media (max-width: 620px) {
     .lp-stats__grid { grid-template-columns: 1fr 1fr; gap: 26px 16px; }
     .lp-stat--div::before { display: none; }
+    /* Com 3 números, o último ocupa a linha inteira em vez de ficar sozinho à esquerda. */
+    .lp-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .lp-gal__grid { columns: 1; max-width: 460px; margin-inline: auto; }
     .lp-dif__grid, .lp-revs__grid, .lp-types__grid, .lp-steps__grid, .lp-cmp__grid, .lp-proto__grid, .lp-perfis__grid { grid-template-columns: 1fr; }
   }
