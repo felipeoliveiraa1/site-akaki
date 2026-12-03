@@ -82,8 +82,15 @@ export function semHtml(html: string): string {
  *  - garante lazy nas imagens do corpo (a capa é renderizada à parte)
  *  - dá id aos títulos, para o índice lateral e links diretos
  *  - envolve tabelas num container rolável (senão estouram no celular)
+ *  - põe numa caixa o "Em resumo" (parágrafo só com "Em resumo" seguido de lista)
+ *  - vira botão o parágrafo que tem só um link de WhatsApp: com `data-wpp`, o
+ *    clique passa pelo formulário e a mensagem leva a origem (UTMs e gclid),
+ *    como nos botões das páginas. É assim que quem escreve põe o botão no texto.
  */
-export function prepararHtml(html: string): { html: string; indice: { id: string; texto: string }[] } {
+export function prepararHtml(
+  html: string,
+  opcoes: { wpp?: string } = {},
+): { html: string; indice: { id: string; texto: string }[] } {
   const indice: { id: string; texto: string }[] = [];
   const usados = new Set<string>();
 
@@ -102,6 +109,20 @@ export function prepararHtml(html: string): { html: string; indice: { id: string
   saida = saida.replace(/<img(?![^>]*\bloading=)([^>]*)>/g, '<img loading="lazy" decoding="async"$1>');
   saida = saida.replace(/<table/g, '<div class="tabela-rolavel"><table')
                .replace(/<\/table>/g, '</table></div>');
+
+  saida = saida.replace(
+    /<p><strong>Em resumo:?<\/strong><\/p>\s*(<ul>[\s\S]*?<\/ul>)/,
+    '<aside class="post-resumo" aria-label="Em resumo"><p class="post-resumo__t">Em resumo</p>$1</aside>',
+  );
+
+  if (opcoes.wpp) {
+    const seta = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>';
+    saida = saida.replace(
+      /<p>\s*<a\b[^>]*\bhref="(https:\/\/(?:api\.whatsapp\.com\/send\?phone=\d+|wa\.me\/\d+)[^"]*)"[^>]*>([\s\S]*?)<\/a>\s*<\/p>/g,
+      (_m, href, rotulo) =>
+        `<p class="post-cta"><a class="btn btn--primary" data-wpp="${opcoes.wpp}" href="${href}" target="_blank" rel="noopener noreferrer">${seta}${rotulo}</a></p>`,
+    );
+  }
 
   return { html: saida, indice };
 }

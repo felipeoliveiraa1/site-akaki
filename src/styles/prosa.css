@@ -110,6 +110,30 @@
   color: var(--navy-soft); vertical-align: top;
 }
 .prosa tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.5); }
+/* O editor põe o cabeçalho como <th> na primeira linha do tbody (não em thead)
+   e embrulha o texto de cada célula num <p>. */
+.prosa tbody th {
+  font-family: var(--sans); font-weight: 600; font-size: 11px;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-dark);
+  text-align: left; padding: 12px 14px; border-bottom: 1px solid rgba(211, 164, 108, 0.45);
+  vertical-align: bottom;
+}
+.prosa th p, .prosa td p { margin: 0; }
+
+/* ——— "Em resumo" (ver prepararHtml) ——————————————————— */
+.prosa .post-resumo {
+  margin-block: 1.6em 2em; padding: 22px 24px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(211, 164, 108, 0.35);
+}
+.prosa .post-resumo__t {
+  font-family: var(--sans); font-weight: 600; font-size: 11px;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-dark); margin-bottom: 12px;
+}
+.prosa .post-resumo li { font-size: 16px; }
+
+/* ——— botão de WhatsApp dentro do texto (ver prepararHtml) ——— */
+.prosa .post-cta { margin-block: 1.6em 2.2em; }
+.prosa .post-cta .btn, .prosa .post-cta .btn:hover { color: var(--cream); text-decoration: none; }
 
 /* ——— código ————————————————————————————————— */
 .prosa code {

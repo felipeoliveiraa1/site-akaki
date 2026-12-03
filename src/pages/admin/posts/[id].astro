@@ -578,6 +578,9 @@ const listaErros = Object.entries(erros);
   .ed__area img { border-radius: 12px; }
   .ed__area img[alt=""], .ed__area img:not([alt]) { outline: 2px dashed var(--erro); outline-offset: 3px; }
   .ed__area a { color: var(--gold-dark); text-decoration: underline; }
+  .ed__area table { border-collapse: collapse; width: 100%; }
+  .ed__area th, .ed__area td { border: 1px solid rgba(24, 39, 60, 0.16); padding: 8px 10px; vertical-align: top; }
+  .ed__area th { background: #FBF9F5; font-weight: 600; }
   .ed__area p.esta-vazio:first-child::before {
     content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--navy-ghost);
   }

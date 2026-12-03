@@ -1,5 +1,6 @@
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
+import { TableKit } from '@tiptap/extension-table';
 
 /**
  * Lista ÚNICA de recursos do editor, usada tanto pelo navegador quanto pelo
@@ -36,4 +37,8 @@ export const extensoes = [
     inline: false,
     allowBase64: false, // base64 gravaria uma imagem de MBs dentro do post
   }),
+  // Tabela: sem botão na barra, mas o editor abre, edita e aceita colar do
+  // Docs/Word as tabelas do texto. Sem esta extensão, um post com tabela nem
+  // abriria no editor.
+  TableKit.configure({ table: { resizable: false } }),
 ];

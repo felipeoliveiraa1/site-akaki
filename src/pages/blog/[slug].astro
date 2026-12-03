@@ -23,7 +23,7 @@ if (!post) {
 }
 
 const relacionados = await postsRelacionados(post, 3);
-const { html, indice } = prepararHtml(post.conteudo_html);
+const { html, indice } = prepararHtml(post.conteudo_html, { wpp: `blog-${post.slug}-conversar` });
 
 // Canonical montado a partir do slug — nunca da URL da requisição, senão
 // /blog/post e /blog/post/ declarariam canonicals diferentes.
@@ -35,7 +35,12 @@ const atualizado = isoComFuso(post.atualizado_em ?? post.publicado_em);
 
 const autor = post.autor;
 const croAutor = cro(autor?.cro, autor?.cro_uf);
-const croRevisor = cro(post.revisor?.cro, post.revisor?.cro_uf);
+// Quem publica vira revisor no banco; quando é o próprio autor, "Revisado por"
+// repetiria o nome dele e declararia ao Google uma revisão que não houve.
+const revisor = post.revisor && post.revisor.slug !== autor?.slug ? post.revisor : null;
+const croRevisor = cro(revisor?.cro, revisor?.cro_uf);
+// "Atualizado em" só quando a edição caiu num dia diferente da publicação.
+const foiAtualizado = atualizado.slice(0, 10) !== publicado.slice(0, 10);
 const lp = post.lp_slug ?? post.categoria?.lp_slug ?? null;
 
 // A capa pode ser um caminho do próprio site (/assets/…) ou um endereço
@@ -81,14 +86,14 @@ const grafo = {
     {
       // MedicalWebPage quando há revisão profissional: é o sinal legível por
       // máquina de que conteúdo de saúde foi conferido por quem tem registro.
-      '@type': post.revisor ? ['WebPage', 'MedicalWebPage'] : 'WebPage',
+      '@type': revisor ? ['WebPage', 'MedicalWebPage'] : 'WebPage',
       '@id': canonical, url: canonical, name: titulo, description: descricao,
       isPartOf: { '@id': `${SITE}/#website` }, inLanguage: 'pt-BR',
       breadcrumb: { '@id': `${canonical}#migalhas` },
       datePublished: publicado, dateModified: atualizado,
       ...(post.capa_url ? { primaryImageOfPage: { '@id': `${canonical}#imagem` } } : {}),
-      ...(post.revisor ? {
-        reviewedBy: { '@type': 'Person', name: post.revisor.nome,
+      ...(revisor ? {
+        reviewedBy: { '@type': 'Person', name: revisor.nome,
                       ...(croRevisor ? { identifier: { '@type': 'PropertyValue', name: 'CRO', value: croRevisor } } : {}) },
         specialty: 'https://schema.org/Dentistry',
       } : {}),
@@ -186,20 +191,22 @@ const faqSchema = faq.length ? {
                      width="72" height="72" loading="eager" decoding="async" />
               )}
               <span>
-                <strong>{autor.nome}</strong>
+                <strong>Por {autor.nome}</strong>
                 {croAutor && <em>{croAutor}</em>}
               </span>
             </a>
           )}
           <p class="post__datas">
-            <time datetime={publicado}>{dataLonga(post.publicado_em)}</time>
+            {foiAtualizado
+              ? <>Atualizado em <time datetime={atualizado}>{dataLonga(post.atualizado_em)}</time></>
+              : <time datetime={publicado}>{dataLonga(post.publicado_em)}</time>}
             <span aria-hidden="true">·</span> {post.tempo_leitura} min de leitura
           </p>
         </div>
 
-        {post.revisor && (
+        {revisor && (
           <p class="post__revisao">
-            Revisado por <strong>{post.revisor.nome}</strong>{croRevisor ? ` · ${croRevisor}` : ''}
+            Revisado por <strong>{revisor.nome}</strong>{croRevisor ? ` · ${croRevisor}` : ''}
           </p>
         )}
       </div>
