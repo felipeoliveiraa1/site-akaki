@@ -68,10 +68,14 @@ export default defineConfig({
   redirects: {
     '/sedacao-odontologica': '/dentista-com-sedacao-odontologica/',
     '/implantes': '/implante-dentario/',
-    '/estetica': '/estetica-3/',
+    '/estetica': '/estetica-dental/',
+    // Endereço da Estética até 11/2026, trocado para ter a palavra-chave na URL.
+    '/estetica-3': '/estetica-dental/',
     '/especialistas': '/',
     '/obg-forms': '/',
     '/sitemap_index.xml': '/sitemap-index.xml',
+    // Primeiro endereço que o Google tenta; dava 404.
+    '/sitemap.xml': '/sitemap-index.xml',
     '/page-sitemap.xml': '/sitemap-0.xml',
   },
 

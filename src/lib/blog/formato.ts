@@ -106,6 +106,38 @@ export function prepararHtml(html: string): { html: string; indice: { id: string
   return { html: saida, indice };
 }
 
+/** Texto como o visitante lê: sem tags, com as entidades decodificadas. */
+function textoPlano(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Perguntas do FAQ do artigo, para o dado estruturado FAQPage.
+ *
+ * Lê a seção que começa no H2 "Perguntas frequentes": cada H3 é uma pergunta e
+ * a resposta é o parágrafo logo abaixo dele, com o texto igual ao da página.
+ * Só esse parágrafo, de propósito: nos artigos, a chamada final vem colada na
+ * última resposta e não pode virar parte dela.
+ */
+export function perguntasDoFaq(html: string): { q: string; a: string }[] {
+  const h2 = html.match(/<h2[^>]*>\s*Perguntas frequentes\s*<\/h2>/i);
+  if (!h2 || h2.index === undefined) return [];
+  const resto = html.slice(h2.index + h2[0].length);
+  const fim = resto.search(/<h2\b/);
+  const secao = fim >= 0 ? resto.slice(0, fim) : resto;
+  const perguntas: { q: string; a: string }[] = [];
+  for (const m of secao.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/g)) {
+    const q = textoPlano(m[1]);
+    const a = textoPlano(m[2]);
+    if (q && a) perguntas.push({ q, a });
+  }
+  return perguntas;
+}
+
 /**
  * URL de perfil válida para o `sameAs` do JSON-LD, ou null.
  *

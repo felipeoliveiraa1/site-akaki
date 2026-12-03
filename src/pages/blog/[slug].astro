@@ -9,7 +9,7 @@ import CartaoPost from '../../components/blog/CartaoPost.astro';
 import Migalhas from '../../components/blog/Migalhas.astro';
 import { buscarPost, postsRelacionados } from '../../lib/blog/consultas';
 import {
-  SITE, dataLonga, isoComFuso, cro, tituloSeo, descricaoSeo, prepararHtml, perfilExterno,
+  SITE, dataLonga, isoComFuso, cro, tituloSeo, descricaoSeo, prepararHtml, perfilExterno, perguntasDoFaq,
 } from '../../lib/blog/formato';
 import '../../styles/blog.css';
 import '../../styles/prosa.css';
@@ -111,7 +111,7 @@ const grafo = {
     {
       '@type': 'BlogPosting', '@id': `${canonical}#artigo`,
       isPartOf: { '@id': canonical }, mainEntityOfPage: { '@id': canonical },
-      headline: post.titulo.slice(0, 110), description: descricao,
+      headline: post.titulo.slice(0, 110), description: descricao, url: canonical,
       inLanguage: 'pt-BR', isAccessibleForFree: true,
       datePublished: publicado, dateModified: atualizado,
       timeRequired: `PT${post.tempo_leitura}M`,
@@ -133,6 +133,14 @@ const grafo = {
     }] : []),
   ],
 };
+
+// FAQ do fim do artigo, no mesmo formato das páginas de tratamento.
+const faq = perguntasDoFaq(post.conteudo_html);
+const faqSchema = faq.length ? {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+} : null;
 ---
 <Layout
   title={titulo}
@@ -153,6 +161,7 @@ const grafo = {
     {post.tags.map((t) => <meta property="article:tag" content={t.nome} />)}
     <link rel="alternate" type="application/rss+xml" title="Blog · Akaki Odontologia" href={`${SITE}/blog/rss.xml`} />
     <script type="application/ld+json" is:inline set:html={JSON.stringify(grafo)} />
+    {faqSchema && <script type="application/ld+json" is:inline set:html={JSON.stringify(faqSchema)} />}
   </Fragment>
 
   <Header />

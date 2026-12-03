@@ -19,6 +19,15 @@ const [{ posts, paginas }, destaque, categorias] = await Promise.all([
 const grade = destaque ? posts.filter((p) => p.id !== destaque.id) : posts;
 const vazio = !destaque && grade.length === 0;
 
+// Dado estruturado da listagem: diz ao Google que esta é a página do blog e de quem ele é.
+const blogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'Blog Akaki Odontologia',
+  url: `${SITE}/blog/`,
+  publisher: { '@type': 'Dentist', name: 'Akaki Odontologia', url: `${SITE}/` },
+};
+
 const titulo = 'Blog · Odontologia sem medo | Akaki Odontologia';
 const descricao =
   'Artigos sobre sedação odontológica, implantes, ortodontia, estética e odontopediatria — escritos e revisados pelos especialistas da Akaki, no Jardim Paulista.';
@@ -38,6 +47,7 @@ const descricao =
     title="Blog · Akaki Odontologia"
     href={`${SITE}/blog/rss.xml`}
   />
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(blogSchema)} />
 
   <Header />
 

@@ -287,7 +287,7 @@ export const services = [
   },
 
   {
-    slug: 'estetica-3',
+    slug: 'estetica-dental',
     nav: 'Estética',
     name: 'Estética',
     seoTitle: 'Estética Dental em São Paulo | Lentes e Facetas — Akaki',
