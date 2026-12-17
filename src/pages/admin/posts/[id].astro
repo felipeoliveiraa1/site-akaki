@@ -47,6 +47,7 @@ let post: any;
 let categorias: any[] = [];
 let tagsTodas: any[] = [];
 let vinculos: any[] = [];
+let pessoas: { id: string; nome: string; slug: string }[] = [];
 
 try {
   const { data, error } = await supabase.from('posts')
@@ -64,17 +65,23 @@ try {
   }
 
   if (post) {
-    const [c, t, v] = await Promise.all([
+    const [c, t, v, a] = await Promise.all([
       supabase.from('categorias').select('id, nome, slug').order('ordem'),
       supabase.from('tags').select('id, nome, slug').order('nome'),
       supabase.from('post_tags').select('tag_id').eq('post_id', id!),
+      // Ativos, mais o autor atual mesmo se desativado: sem ele na lista o
+      // navegador marcaria o primeiro nome e o post trocaria de dono calado.
+      supabase.from('perfis').select('id, nome, slug')
+        .or(`ativo.eq.true,id.eq.${post.autor_id}`).order('nome'),
     ]);
     if (c.error) throw new Error(`Falha ao consultar categorias: ${c.error.message}`);
     if (t.error) throw new Error(`Falha ao consultar tags: ${t.error.message}`);
     if (v.error) throw new Error(`Falha ao consultar as tags do post: ${v.error.message}`);
+    if (a.error) throw new Error(`Falha ao consultar os autores: ${a.error.message}`);
     categorias = c.data ?? [];
     tagsTodas = t.data ?? [];
     vinculos = v.data ?? [];
+    pessoas = a.data ?? [];
   }
 } catch (e: any) {
   // Vai para os logs da função — é o que permite diagnosticar sem o usuário
@@ -99,7 +106,7 @@ let valores: Record<string, any> = {
   capa_alt: post.capa_alt ?? '', capa_largura: post.capa_largura ?? '',
   capa_altura: post.capa_altura ?? '', seo_titulo: post.seo_titulo ?? '',
   seo_descricao: post.seo_descricao ?? '', conteudo_json: JSON.stringify(post.conteudo_json),
-  destaque: post.destaque,
+  destaque: post.destaque, autor_id: post.autor_id,
 };
 
 if (Astro.request.method === 'POST') {
@@ -137,11 +144,17 @@ if (Astro.request.method === 'POST') {
     seo_descricao: String(d.get('seo_descricao') ?? '').trim(),
     conteudo_json: String(d.get('conteudo_json') ?? '{}'),
     destaque: d.get('destaque') === 'on',
+    autor_id: String(d.get('autor_id') ?? post.autor_id),
   };
   const tagsEscolhidas = d.getAll('tags').map(String);
 
   let json: any = { type: 'doc', content: [] };
   try { json = JSON.parse(valores.conteudo_json); } catch { erros.conteudo = 'Não foi possível ler o conteúdo do editor.'; }
+
+  // Quem assina o post: só editor e admin trocam, e só por alguém da lista. O
+  // banco aceita qualquer perfil vindo de quem publica, então a lista é a trava.
+  const autorNovo = podePub ? pessoas.find((p) => p.id === valores.autor_id) : undefined;
+  if (podePub && !autorNovo) erros.autor_id = 'Escolha quem assina o post.';
 
   if (valores.titulo.length < 3) erros.titulo = 'O título precisa ter pelo menos 3 caracteres.';
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(valores.slug)) {
@@ -182,6 +195,7 @@ if (Astro.request.method === 'POST') {
       conteudo_json: json,
       tempo_leitura: minutos,
       ...(podePub ? { destaque: valores.destaque } : {}),
+      ...(autorNovo && autorNovo.id !== post.autor_id ? { autor_id: autorNovo.id } : {}),
     };
 
     if (acao === 'revisao') campos.status = 'revisao';
@@ -218,7 +232,8 @@ if (Astro.request.method === 'POST') {
         slugAnterior: post.slug,
         categoriaSlug: categorias.find((c: any) => c.id === valores.categoria_id)?.slug,
         categoriaAnterior: post.categoria?.slug,
-        autorSlug: post.autor?.slug,
+        autorSlug: autorNovo?.slug ?? post.autor?.slug,
+        autorAnterior: post.autor?.slug,
       }));
 
       // Redireciona depois de salvar: recarregar a página não reenvia nada.
@@ -394,6 +409,19 @@ const listaErros = Object.entries(erros);
           </select>
           {erros.categoria_id && <p class="ad-erro">{erros.categoria_id}</p>}
         </div>
+
+        {podePub && (
+          <div class="ad-campo">
+            <label class="ad-rot" for="c-autor_id">Autor <span>— quem assina o post</span></label>
+            <select class="ad-sel" id="c-autor_id" name="autor_id"
+                    aria-invalid={erros.autor_id ? 'true' : undefined}>
+              {pessoas.map((p) => (
+                <option value={p.id} selected={valores.autor_id === p.id}>{p.nome}</option>
+              ))}
+            </select>
+            {erros.autor_id && <p class="ad-erro">{erros.autor_id}</p>}
+          </div>
+        )}
 
         <div class="ad-campo">
           <label class="ad-rot" for="c-slug">Endereço no site</label>

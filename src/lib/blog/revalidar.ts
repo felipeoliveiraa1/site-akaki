@@ -26,8 +26,8 @@ function token(): string | undefined {
 /**
  * Caminhos afetados ao publicar, editar ou apagar um artigo.
  *
- * Aceita os valores antigos e os novos: trocar o slug ou a categoria deixa a
- * página anterior em cache mostrando um artigo que não está mais ali.
+ * Aceita os valores antigos e os novos: trocar o slug, a categoria ou o autor
+ * deixa a página anterior em cache mostrando um artigo que não está mais ali.
  */
 export function caminhosDoPost(p: {
   slug?: string | null;
@@ -35,11 +35,12 @@ export function caminhosDoPost(p: {
   categoriaSlug?: string | null;
   categoriaAnterior?: string | null;
   autorSlug?: string | null;
+  autorAnterior?: string | null;
 }): string[] {
   const lista = ['/blog/', '/blog/rss.xml', '/sitemap-blog.xml'];
   for (const s of [p.slug, p.slugAnterior]) if (s) lista.push(`/blog/${s}/`);
   for (const c of [p.categoriaSlug, p.categoriaAnterior]) if (c) lista.push(`/blog/categoria/${c}/`);
-  if (p.autorSlug) lista.push(`/blog/autor/${p.autorSlug}/`);
+  for (const a of [p.autorSlug, p.autorAnterior]) if (a) lista.push(`/blog/autor/${a}/`);
   return lista;
 }
 
