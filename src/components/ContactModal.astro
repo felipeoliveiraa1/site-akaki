@@ -97,16 +97,19 @@ const { formExtra } = Astro.props;
         let msg = 'Olá, gostaria de agendar uma consulta na Akaki.';
         const extra = form.querySelector('[data-extra]');
         const extraVal = extra ? String((extra as HTMLSelectElement).value || '').trim() : '';
-        const src = getCookie('utm_source'), med = getCookie('utm_medium'), camp = getCookie('utm_campaign'), cont = getCookie('utm_content'), g = getCookie('gclid');
+        const src = getCookie('utm_source'), med = getCookie('utm_medium'), camp = getCookie('utm_campaign'), cont = getCookie('utm_content'), g = getCookie('gclid'),
+              gb = getCookie('gbraid'), wb = getCookie('wbraid');
         const parts = [extraVal || 'site'];
         if (src) parts.push('Fonte: ' + src);
         if (med) parts.push('Meio: ' + med);
         if (camp) parts.push('Campanha: ' + camp);
         if (cont) parts.push('Anúncio: ' + cont);
-        if (g) parts.push('Google Ads: sim');
+        if (g || gb || wb) parts.push('Google Ads: sim');
         msg += ' [' + parts.join(' | ') + ']';
-        if (g && telDigits) {
-          try { fetch(MAKE_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gclid: g, telefone: telDigits, utm_source: src, utm_medium: med, utm_campaign: camp }), keepalive: true }); } catch (err) {}
+        // Webhook da Rize: basta um dos três códigos de clique do Google (no iPhone e no
+        // Safari costuma vir gbraid ou wbraid no lugar do gclid); os que faltam vão vazios.
+        if ((g || gb || wb) && telDigits) {
+          try { fetch(MAKE_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gclid: g, gbraid: gb, wbraid: wb, telefone: telDigits, utm_source: src, utm_medium: med, utm_campaign: camp }), keepalive: true }); } catch (err) {}
         }
         const page = (location.pathname.split('/').filter(Boolean)[0] || 'home');
         // Lê de qualquer elemento com data-service (antes exigia .lp, então
@@ -119,7 +122,7 @@ const { formExtra } = Astro.props;
           fetch(SHEETS_WEBHOOK, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ nome, telefone: telDigits, servico, qualificacao: extraVal, utm_source: src, utm_medium: med, utm_campaign: camp, utm_content: cont, gclid: g }),
+            body: JSON.stringify({ nome, telefone: telDigits, servico, qualificacao: extraVal, utm_source: src, utm_medium: med, utm_campaign: camp, utm_content: cont, gclid: g, gbraid: gb, wbraid: wb }),
           });
         } catch (err) {}
         try { (window as any).dataLayer = (window as any).dataLayer || []; (window as any).dataLayer.push({ event: 'whatsapp_lead', lead_nome: nome, lead_telefone: telDigits, cta: page + '-form' }); } catch (err) {}

@@ -149,7 +149,8 @@ const schema = businessSchema ? {
         var WPP = '5511947024607';
         var BASE = 'Olá, gostaria de agendar uma consulta na Akaki.';
         var SITE_URL = 'https://www.akaki.odo.br';
-        var KEYS = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid'];
+        // gbraid/wbraid: no iPhone e no Safari o Google costuma mandar um destes no lugar do gclid.
+        var KEYS = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','gbraid','wbraid','fbclid'];
 
         function setCookie(n, v){ try { document.cookie = n + '=' + encodeURIComponent(v) + '; path=/; max-age=2592000; SameSite=Lax'; } catch (e) {} }
         function getCookie(n){ var m = document.cookie.match(new RegExp('(^| )' + n + '=([^;]+)')); return m ? decodeURIComponent(m[2]) : ''; }
@@ -173,7 +174,8 @@ const schema = businessSchema ? {
           return fromUrl || getCookie(k) || lsGet(k) || '';
         }
         function origemParts(content){
-          var s = val('utm_source'), m = val('utm_medium'), c = val('utm_campaign'), t = val('utm_term'), g = val('gclid');
+          var s = val('utm_source'), m = val('utm_medium'), c = val('utm_campaign'), t = val('utm_term'),
+              g = val('gclid') || val('gbraid') || val('wbraid');
           var partes = [];
           if (s) partes.push('Fonte: ' + s);
           if (m) partes.push('Meio: ' + m);
@@ -414,7 +416,7 @@ const schema = businessSchema ? {
 
         function buildMsg(nome, tel){
           var s = val('utm_source'), m = val('utm_medium'), c = val('utm_campaign'), t = val('utm_term'),
-              ct = val('utm_content'), g = val('gclid');
+              ct = val('utm_content'), g = val('gclid') || val('gbraid') || val('wbraid');
           var partes = ['whatsapp'];
           if (s) partes.push('Fonte: ' + s);
           if (m) partes.push('Meio: ' + m);
@@ -434,10 +436,11 @@ const schema = businessSchema ? {
           if (!nome) { nomeEl.classList.add('is-err'); nomeEl.focus(); return; }
           if (telDigits.length < 10) { telEl.classList.add('is-err'); telEl.focus(); return; }
 
-          var g = val('gclid');
-          // Webhook Make (mesma lógica do site atual): dispara com gclid + telefone
-          if (g && telDigits) {
-            try { fetch(MAKE_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gclid: g, telefone: telDigits, utm_source: val('utm_source'), utm_medium: val('utm_medium'), utm_campaign: val('utm_campaign') }), keepalive: true }); } catch (err) {}
+          var g = val('gclid'), gb = val('gbraid'), wb = val('wbraid');
+          // Webhook da Rize: dispara com o código do clique do Google + telefone. Basta um dos três
+          // (gclid, gbraid ou wbraid); os que não vieram vão vazios.
+          if ((g || gb || wb) && telDigits) {
+            try { fetch(MAKE_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gclid: g, gbraid: gb, wbraid: wb, telefone: telDigits, utm_source: val('utm_source'), utm_medium: val('utm_medium'), utm_campaign: val('utm_campaign') }), keepalive: true }); } catch (err) {}
           }
           // Planilha de leads (Google Sheets) — grava TODO envio, com ou sem gclid, pra não perder nenhum lead.
           // Content-Type text/plain evita o preflight CORS (Apps Script não responde OPTIONS); o Google lê o corpo como JSON normalmente.
@@ -449,7 +452,7 @@ const schema = businessSchema ? {
             fetch(SHEETS_WEBHOOK, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ nome: nome, telefone: telDigits, servico: servico, qualificacao: '', utm_source: val('utm_source'), utm_medium: val('utm_medium'), utm_campaign: val('utm_campaign'), utm_content: val('utm_content'), gclid: g }),
+              body: JSON.stringify({ nome: nome, telefone: telDigits, servico: servico, qualificacao: '', utm_source: val('utm_source'), utm_medium: val('utm_medium'), utm_campaign: val('utm_campaign'), utm_content: val('utm_content'), gclid: g, gbraid: gb, wbraid: wb }),
             });
           } catch (err) {}
           // Evento p/ GTM
